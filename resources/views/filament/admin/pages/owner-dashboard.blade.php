@@ -4,7 +4,7 @@
     @endphp
 
     <div class="bms-dashboard">
-        <x-management.welcome eyebrow="BookMyStyle / Your workspace" heading="Make room for a beautiful day." description="Your salons, appointments and membership, brought together in one place." />
+        <x-management.welcome eyebrow="BookMyStyle / Your workspace" heading="Make room for a beautiful day." :description="config('subscriptions.enabled') ? 'Your salons, appointments and membership, brought together in one place.' : 'Manage your salons and appointments with free access.'" />
         <p class="bms-note">Booking value uses current service prices, including future confirmed appointments. It does not represent payments collected.</p>
 
         <div class="bms-stat-grid">
@@ -18,9 +18,14 @@
             <dl class="bms-overview">
                 <div><dt>Salons</dt><dd>{{ $stats['salons'] }}</dd></div>
                 <div><dt>Monthly booking requests</dt><dd>{{ number_format($stats['month_bookings']) }}</dd></div>
-                <div><dt>Membership days remaining</dt><dd>{{ $stats['subscription']?->daysRemaining() ?? 'No active plan' }}</dd></div>
+                @if(config('subscriptions.enabled'))
+                    <div><dt>Membership days remaining</dt><dd>{{ $stats['subscription']?->daysRemaining() ?? 'No active plan' }}</dd></div>
+                @else
+                    <div><dt>Account access</dt><dd>Free access</dd></div>
+                @endif
             </dl>
         </x-filament::section>
+        @if(config('subscriptions.enabled'))
         <x-filament::section heading="Your membership">
             <div class="bms-subscription">
                 <div>
@@ -42,11 +47,14 @@
                 </div>
             </div>
         </x-filament::section>
+        @elseif(\App\Filament\Admin\Pages\AnalyticsDashboard::canAccess())
+            <x-filament::button color="gray" tag="a" :href="\App\Filament\Admin\Pages\AnalyticsDashboard::getUrl()" icon="heroicon-o-chart-bar">View analytics</x-filament::button>
+        @endif
         {{-- Booking Calendar --}}
         @if(\App\Filament\Admin\Widgets\BookingCalendarWidget::canView())
             <p class="text-sm">Appointments use salon time ({{ config('app.timezone') }}). Select an event to view details; change appointments from Bookings.</p>
             @livewire(\App\Filament\Admin\Widgets\BookingCalendarWidget::class)
-        @else
+        @elseif(config('subscriptions.enabled'))
             <p>Your plan does not include the booking calendar. <a class="underline" href="{{ \App\Filament\Admin\Pages\SubscriptionPlans::getUrl(panel: 'admin') }}">View subscription options</a></p>
         @endif
 

@@ -81,6 +81,7 @@ class PublicContentController extends Controller
         $pages->each(function ($page) {
             $page->price = $page->starting_price;
         });
+
         return response()->json($pages);
     }
 

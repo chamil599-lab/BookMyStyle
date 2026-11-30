@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\RolesEnum;
+use App\Support\ManagementAccess;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -153,6 +154,9 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function canCreateMoreSalons(): bool
     {
+        if (! config('subscriptions.enabled')) {
+            return ManagementAccess::owner($this);
+        }
         if (! $this->hasActiveSubscription()) {
             return false;
         }
@@ -167,6 +171,9 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function canAddMoreStaff($salon): bool
     {
+        if (! config('subscriptions.enabled')) {
+            return ManagementAccess::owner($this) && (int) $salon->created_by === (int) $this->id;
+        }
         if (! $this->hasActiveSubscription()) {
             return false;
         }
@@ -181,6 +188,9 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function canAddMoreServices($salon): bool
     {
+        if (! config('subscriptions.enabled')) {
+            return ManagementAccess::owner($this) && (int) $salon->created_by === (int) $this->id;
+        }
         if (! $this->hasActiveSubscription()) {
             return false;
         }
@@ -195,6 +205,9 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function canCreateMoreBookings(): bool
     {
+        if (! config('subscriptions.enabled')) {
+            return ManagementAccess::owner($this);
+        }
         if (! $this->hasActiveSubscription()) {
             return false;
         }

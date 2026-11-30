@@ -27,7 +27,7 @@ class BookingCalendarWidget extends CalendarWidget
         $user = Filament::auth()->user()?->fresh();
 
         return ManagementAccess::admin($user)
-            || (ManagementAccess::owner($user, true) && $user->activeSubscription?->package?->calendar);
+            || (ManagementAccess::owner($user, true) && (! config('subscriptions.enabled') || $user->activeSubscription?->package?->calendar));
     }
 
     protected function getEloquentQuery(string $model): Builder

@@ -29,11 +29,13 @@ class CatalogueManagement
             $validated = $this->salonData($data);
             if (! ManagementAccess::admin($actor)) {
                 Gate::forUser($actor->fresh())->authorize('create', Salon::class);
-                $package = $this->package($owner);
-                if ($owner->salons()->count() >= $package->max_salons) {
-                    throw ValidationException::withMessages(['name' => 'Your plan has reached its salon limit.']);
+                if (config('subscriptions.enabled')) {
+                    $package = $this->package($owner);
+                    if ($owner->salons()->count() >= $package->max_salons) {
+                        throw ValidationException::withMessages(['name' => 'Your plan has reached its salon limit.']);
+                    }
+                    $this->staffLimit($validated, $package);
                 }
-                $this->staffLimit($validated, $package);
             }
 
             return Salon::create($validated + ['created_by' => $owner->id, 'updated_by' => $actor->id]);
@@ -48,7 +50,7 @@ class CatalogueManagement
             Gate::forUser($actor->fresh())->authorize('update', $locked);
             abort_unless((int) $locked->created_by === (int) $owner->id, 409);
             $validated = $this->salonData($data);
-            if (! ManagementAccess::admin($actor)) {
+            if (! ManagementAccess::admin($actor) && config('subscriptions.enabled')) {
                 $this->staffLimit($validated, $this->package($owner));
             }
             $locked->update($validated + ['updated_by' => $actor->id]);
@@ -69,7 +71,7 @@ class CatalogueManagement
             Gate::forUser($actor->fresh())->authorize('update', $locked);
             abort_unless((int) $locked->created_by === (int) $owner->id, 409);
             abort_unless($owner->hasRole('owner') && $owner->is_approved, 403);
-            if (! ManagementAccess::admin($actor)) {
+            if (! ManagementAccess::admin($actor) && config('subscriptions.enabled')) {
                 $package = $this->package($owner);
                 if (Service::where('created_by', $owner->id)->count() >= $package->max_services) {
                     throw ValidationException::withMessages(['salon_id' => 'Your plan has reached its service limit.']);

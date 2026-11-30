@@ -6,6 +6,8 @@ Track user-visible changes here. Versions use MAJOR.MINOR.PATCH; Git release tag
 
 ### Security
 
+- Refresh vulnerable Filament 4, Laravel 12, Livewire 3 and Symfony dependencies within the existing supported major versions for the free-access candidate. Re-run lockfile audits before deploying.
+
 - Update Symfony Mime from 7.4.19 to 7.4.22 for CVE-2026-45070, discovered during the hosted-upgrade audit.
 
 ### Added
@@ -21,6 +23,8 @@ Track user-visible changes here. Versions use MAJOR.MINOR.PATCH; Git release tag
 - A dated cPanel deployment record with confirmed host paths, PHP CLI, setup evidence and remaining integration checks.
 
 ### Changed
+
+- Salon owners use the platform free by default with `SUBSCRIPTIONS_ENABLED=false`; email verification and administrator approval remain required. Disable plan limits, paid feature gates, billing screens, trials and expiry reminders while preserving subscription history and the ability to restore paid mode. Owner mobile API exposes explicit access-mode metadata. See `deployment/cpanel/FREE-ACCESS-UPDATE.md` for the existing-installation upgrade and rollback.
 
 - Frontend theme matches Filament blue, with matching blue/white logo and favicons.
 - Production configuration template documents current mail, session, reminder and Firebase settings.

@@ -35,7 +35,11 @@ new #[Layout('layouts.guest')] class extends Component
                 <option value="customer">Customer</option>
                 <option value="owner">Salon owner</option>
             </select>
-            <p class="text-sm mt-1">New salon owners receive a free 90-day trial from registration. Admin approval is still required.</p>
+            @if(config('subscriptions.enabled'))
+                <p class="text-sm mt-1">New salon owners receive a free 90-day trial from registration. Admin approval is still required.</p>
+            @else
+                <p class="text-sm mt-1">Salon owners can use BookMyStyle free after email verification and admin approval.</p>
+            @endif
             <x-input-error :messages="$errors->get('role')" />
         </div>
         <!-- Name -->

@@ -25,7 +25,7 @@ class AnalyticsDashboard extends Page
 
     protected static ?string $navigationLabel = 'Analytics';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Billing';
+    protected static string|\UnitEnum|null $navigationGroup = 'Reports';
 
     protected static ?int $navigationSort = 10;
 
@@ -45,7 +45,7 @@ class AnalyticsDashboard extends Page
         $user = Filament::auth()->user()?->fresh();
 
         return ManagementAccess::admin($user) ||
-            (ManagementAccess::owner($user, true) && $user->activeSubscription?->package?->analytics);
+            (ManagementAccess::owner($user, true) && (! config('subscriptions.enabled') || $user->activeSubscription?->package?->analytics));
     }
 
     public function mount(): void
@@ -150,7 +150,7 @@ class AnalyticsDashboard extends Page
             'completed' => $bookings->where('status', 'completed')->count(),
             'pending' => $bookings->where('status', 'pending')->count(), 'rejected' => $bookings->where('status', 'rejected')->count(),
             'current_month' => $currentMonthCount,
-            'max_per_month' => ManagementAccess::admin($user) ? null : $user->activeSubscription?->package?->max_bookings_per_month];
+            'max_per_month' => ManagementAccess::admin($user) || ! config('subscriptions.enabled') ? null : $user->activeSubscription?->package?->max_bookings_per_month];
     }
 
     public function getMonthlyRevenueDataProperty(): array

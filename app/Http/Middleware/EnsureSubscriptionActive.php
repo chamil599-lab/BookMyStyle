@@ -36,6 +36,6 @@ class EnsureSubscriptionActive
 
     private function ownerHasUsableSubscription($user): bool
     {
-        return $user->hasActiveSubscription();
+        return ! config('subscriptions.enabled') || $user->hasActiveSubscription();
     }
 }

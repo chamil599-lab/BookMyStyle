@@ -1,11 +1,12 @@
 <x-filament-panels::page>
     @php
-        $subs = $this->subscriptionStats;
+        $subscriptionsEnabled = config('subscriptions.enabled');
+        $subs = $subscriptionsEnabled ? $this->subscriptionStats : [];
         $rev = $this->revenueStats;
-        $monthlySub = $this->monthlySubRevenue;
-        $subStatus = $this->subStatusData;
+        $monthlySub = $subscriptionsEnabled ? $this->monthlySubRevenue : [];
+        $subStatus = $subscriptionsEnabled ? $this->subStatusData : [];
         $dailyBooking = $this->dailyBookingRevenue;
-        $topPkgs = $this->topPackages;
+        $topPkgs = $subscriptionsEnabled ? $this->topPackages : collect();
         $overview = $this->overview;
     @endphp
 
@@ -14,13 +15,24 @@
     @endassets
 
     <div class="bms-dashboard">
-        <x-management.welcome eyebrow="BookMyStyle / Administration" heading="Your business, at a glance." description="A clear view of subscriptions, salon owners and booking activity across your platform." />
+        <x-management.welcome eyebrow="BookMyStyle / Administration" heading="Your business, at a glance." :description="$subscriptionsEnabled ? 'A clear view of subscriptions, salon owners and booking activity across your platform.' : 'A clear view of salon owners, account approvals and booking activity across your platform.'" />
+        @if($subscriptionsEnabled)
         <p class="bms-note">Subscription payments retain expired and canceled history; no refund ledger is available. Monthly payments are grouped by subscription start date. Booking values estimate current prices for confirmed appointments.</p>
 
+        @else
+            <p class="bms-note">Salon owners have free access after admin approval. Booking values estimate current service prices for confirmed appointments.</p>
+        @endif
+
         <div class="bms-stat-grid">
+            @if($subscriptionsEnabled)
             <x-management.stat label="Recorded subscription payments" :value="'LKR '.number_format($rev['subscription_revenue'], 2)" icon="heroicon-o-banknotes" description="Recorded payment history" />
             <x-management.stat label="Active Subscriptions" :value="number_format($subs['active'])" icon="heroicon-o-check-badge" description="Current active plans" />
             <x-management.stat label="Pending Approvals" :value="number_format($subs['pending'])" icon="heroicon-o-clock" description="Subscription requests to review" />
+            @else
+                <x-management.stat label="Salon owners" :value="number_format($overview['owners'])" icon="heroicon-o-users" description="Registered owners" />
+                <x-management.stat label="Owners awaiting approval" :value="number_format($overview['pending_owners'])" icon="heroicon-o-clock" description="Accounts to review" />
+                <x-management.stat label="Visits today" :value="number_format($overview['today_visits'])" icon="heroicon-o-eye" description="Site activity" />
+            @endif
             <x-management.stat label="Total Bookings" :value="number_format($rev['total_bookings'])" icon="heroicon-o-calendar-days" description="All booking requests" />
         </div>
 
@@ -31,6 +43,7 @@
                 @endforeach
             </dl>
         </x-filament::section>
+        @if($subscriptionsEnabled)
         {{-- Charts Row --}}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
@@ -171,6 +184,7 @@
             </div>
         </div>
 
+        @endif
         {{-- Booking Revenue Trend --}}
         <x-filament::section>
             <x-slot name="heading">
@@ -235,6 +249,7 @@
             </div>
         </x-filament::section>
 
+        @if($subscriptionsEnabled)
         {{-- Top Packages --}}
         <x-filament::section>
                 <x-slot name="heading">
@@ -267,5 +282,6 @@
                     </div>
                 @endif
             </x-filament::section>
+        @endif
     </div>
 </x-filament-panels::page>

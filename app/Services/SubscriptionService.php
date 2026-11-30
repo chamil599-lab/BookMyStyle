@@ -17,6 +17,10 @@ class SubscriptionService
         // This path is internal to account creation, never a public trial-grant action.
         abort_unless($owner->wasRecentlyCreated && $owner->hasRole('owner'), 403);
 
+        if (! config('subscriptions.enabled')) {
+            return null;
+        }
+
         return DB::transaction(function () use ($owner) {
             $owner = User::whereKey($owner->id)->lockForUpdate()->firstOrFail();
             if ($owner->subscriptions()->exists()) {
@@ -164,6 +168,7 @@ class SubscriptionService
 
     private function authorize(User $actor, ?User $owner = null): void
     {
+        abort_unless(config('subscriptions.enabled'), 403, 'Subscriptions are currently disabled.');
         $actor = $actor->fresh();
         abort_unless(ManagementAccess::admin($actor)
             || ($owner && $actor && (int) $actor->id === (int) $owner->id && ManagementAccess::owner($actor)), 403);

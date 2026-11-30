@@ -33,15 +33,18 @@ class BookingService
                 abort_unless($actor->hasRole('admin') || (int) $salon->created_by === (int) $actor->id, 403);
             }
             if (! $management || ! $actor->hasRole('admin')) {
-                $subscription = $owner->subscriptions()->active()->lockForUpdate()->first();
-                $package = $subscription?->package;
-                abort_unless($owner->hasRole('owner') && $owner->is_approved && $package, 403);
-                $limit = $package->max_bookings_per_month;
-                $count = Booking::whereIn('salon_id', Salon::where('created_by', $owner->id)->select('id'))
-                    ->where('created_at', '>=', now()->startOfMonth())->where('created_at', '<', now()->startOfMonth()->addMonth())
-                    ->lockForUpdate()->get(['id'])->count();
-                if ($limit !== null && $count >= $limit) {
-                    throw ValidationException::withMessages(['salon_id' => 'The salon has reached its monthly booking limit.']);
+                abort_unless($owner->hasRole('owner') && $owner->is_approved, 403);
+                if (config('subscriptions.enabled')) {
+                    $subscription = $owner->subscriptions()->active()->lockForUpdate()->first();
+                    $package = $subscription?->package;
+                    abort_unless($owner->hasRole('owner') && $owner->is_approved && $package, 403);
+                    $limit = $package->max_bookings_per_month;
+                    $count = Booking::whereIn('salon_id', Salon::where('created_by', $owner->id)->select('id'))
+                        ->where('created_at', '>=', now()->startOfMonth())->where('created_at', '<', now()->startOfMonth()->addMonth())
+                        ->lockForUpdate()->get(['id'])->count();
+                    if ($limit !== null && $count >= $limit) {
+                        throw ValidationException::withMessages(['salon_id' => 'The salon has reached its monthly booking limit.']);
+                    }
                 }
             }
             $data['status'] = $management ? ($data['status'] ?? 'pending') : 'pending';

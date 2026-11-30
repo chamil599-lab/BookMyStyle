@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Contracts\Console\Kernel;
+
 // Private CLI-only daily backup for the documented split cPanel layout.
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -39,7 +41,7 @@ try {
 
     require $appPath.'/vendor/autoload.php';
     $app = require $appPath.'/bootstrap/app.php';
-    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    $app->make(Kernel::class)->bootstrap();
     $connection = $app->make('db')->connection();
     $config = $connection->getConfig();
     if (($config['driver'] ?? null) !== 'mysql') {
@@ -51,7 +53,7 @@ try {
 
     $work = $backupPath.'/.pending-'.bin2hex(random_bytes(8));
     mkdir($work, 0700);
-    $option = static fn (string $value): string => '"'.str_replace(["\\", '"', "\n", "\r"], ["\\\\", '\\"', '\\n', '\\r'], $value).'"';
+    $option = static fn (string $value): string => '"'.str_replace(['\\', '"', "\n", "\r"], ['\\\\', '\\"', '\\n', '\\r'], $value).'"';
     $client = "[client]\n";
     foreach (['host' => 'host', 'port' => 'port', 'username' => 'user', 'password' => 'password', 'unix_socket' => 'socket'] as $key => $setting) {
         if (isset($config[$key]) && $config[$key] !== '') {

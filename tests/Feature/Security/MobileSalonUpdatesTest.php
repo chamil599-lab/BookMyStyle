@@ -8,10 +8,8 @@ use App\Models\Service;
 use App\Models\SubscriptionPackage;
 use App\Models\User;
 use App\Models\UserSubscription;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 
@@ -42,7 +40,6 @@ beforeEach(function () {
     $this->booking = Booking::create(['salon_id' => $this->salon->id, 'service_id' => $this->service->id, 'name' => 'Client',
         'email' => 'client@example.com', 'phone' => '0700000000', 'date' => today()->addDay()->format('Y-m-d'), 'time' => '10:00', 'status' => 'pending']);
 });
-
 
 it('round trips map URLs for owners and administrators', function () {
     Sanctum::actingAs($this->owner);

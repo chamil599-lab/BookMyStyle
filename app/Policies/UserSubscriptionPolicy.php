@@ -10,22 +10,22 @@ class UserSubscriptionPolicy extends AdminOnlyPolicy
 {
     public function viewAny(User $user): bool
     {
-        return ManagementAccess::admin($user) || ManagementAccess::owner($user);
+        return config('subscriptions.enabled') && (ManagementAccess::admin($user) || ManagementAccess::owner($user));
     }
 
     public function view(User $user, Model $record): bool
     {
-        return ManagementAccess::admin($user) || (ManagementAccess::owner($user) && (int) $record->user_id === (int) $user->id);
+        return config('subscriptions.enabled') && (ManagementAccess::admin($user) || (ManagementAccess::owner($user) && (int) $record->user_id === (int) $user->id));
     }
 
     public function create(User $user): bool
     {
-        return ManagementAccess::admin($user);
+        return config('subscriptions.enabled') && ManagementAccess::admin($user);
     }
 
     public function update(User $user, Model $record): bool
     {
-        return ManagementAccess::admin($user) && $record->isPending();
+        return config('subscriptions.enabled') && ManagementAccess::admin($user) && $record->isPending();
     }
 
     public function delete(User $user, Model $record): bool

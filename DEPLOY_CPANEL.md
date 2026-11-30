@@ -1,5 +1,27 @@
 # Blade and Filament deployment on cPanel
 
+## Free-version subscription configuration
+
+For this existing installation, use [the free-access upgrade instructions](deployment/cpanel/FREE-ACCESS-UPDATE.md), not the fresh-install setup steps. The package is a local candidate until host acceptance checks and Android verification are complete.
+
+`SUBSCRIPTIONS_ENABLED=false` is the central setting for the free version, read as
+`config('subscriptions.enabled')`. It defaults to false when omitted. Keep
+`SUBSCRIPTION_REMINDERS_ENABLED=false` during free operation.
+
+Backend access checks, package limits, public booking eligibility, calendar,
+analytics and owner API capabilities now respect this setting. Web subscription
+screens and billing navigation are hidden and blocked, dashboard wording reflects
+free access, registration skips trial creation, and expiry reminders are disabled.
+Subscription mutations are blocked at the service layer while disabled. Android
+client compatibility and final release validation remain before deployment.
+Admin approval, email verification and ownership authorization remain separate
+requirements. Existing subscription and payment records must be preserved.
+
+Once implementation and validation are complete, add the setting to the existing
+private production `.env`, preserving its other values, and rebuild Laravel's
+configuration cache with `php artisan config:cache` using the host's PHP CLI.
+Deploy only the verified candidate archives through the existing-installation upgrade procedure.
+
 ## Deployment progress — 21 October 2026
 
 The user uploaded the prepared private application and public-file archives using cPanel File Manager, extracted them, and deleted the uploaded ZIPs. The user reports that the website loads. See [the deployment record](docs/deployment/cpanel-2026-10-21.md) for confirmed setup results and remaining checks, and [the no-Terminal instructions](deployment/cpanel/UPLOAD-STEPS.md) for the exact layout and setup modes.

@@ -45,7 +45,7 @@ class OwnerDashboard extends Page
             'pending' => Booking::whereIn('salon_id', $salonIds)->where('status', 'pending')->count(),
             'completed' => Booking::whereIn('salon_id', $salonIds)->where('status', 'completed')->count(),
             'month_bookings' => $user->getMonthlyBookingsCount(),
-            'subscription' => $user->activeSubscription()->with('package')->first(),
+            'subscription' => config('subscriptions.enabled') ? $user->activeSubscription()->with('package')->first() : null,
         ];
     }
 }

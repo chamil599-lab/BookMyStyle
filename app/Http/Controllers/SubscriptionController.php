@@ -14,6 +14,7 @@ class SubscriptionController extends Controller
 {
     public function packages()
     {
+        abort_unless(config('subscriptions.enabled'), 404);
         abort_unless(ManagementAccess::owner(Auth::user()?->fresh()), 403);
 
         return redirect()->route('subscription.required');
@@ -21,6 +22,7 @@ class SubscriptionController extends Controller
 
     public function checkout(SubscriptionPackage $package)
     {
+        abort_unless(config('subscriptions.enabled'), 404);
         /** @var User $user */
         $user = Auth::user();
         if (! ManagementAccess::owner($user?->fresh())) {
@@ -41,6 +43,7 @@ class SubscriptionController extends Controller
 
     public function subscribe(Request $request, SubscriptionPackage $package)
     {
+        abort_unless(config('subscriptions.enabled'), 404);
         /** @var User $user */
         $user = Auth::user();
         if (! ManagementAccess::owner($user?->fresh())) {

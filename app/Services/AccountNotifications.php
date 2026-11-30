@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Notifications\SubscriptionExpiringNotification;
 use App\Support\ManagementAccess;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -24,12 +25,14 @@ class AccountNotifications
 
     public function query(User $user)
     {
-        return $this->actor($user)->notifications()->orderByDesc('created_at')->orderByDesc('id');
+        return $this->actor($user)->notifications()
+            ->when(! config('subscriptions.enabled'), fn ($query) => $query->where('type', '!=', SubscriptionExpiringNotification::class))
+            ->orderByDesc('created_at')->orderByDesc('id');
     }
 
     public function unread(User $user): int
     {
-        return $this->actor($user)->unreadNotifications()->count();
+        return $this->query($user)->whereNull('read_at')->count();
     }
 
     public function inboxUrl(User $user): string
@@ -72,6 +75,10 @@ class AccountNotifications
         // Stored/imported URLs never supply an external or executable destination.
         if ($user->hasRole('customer')) {
             return route(($data['status'] ?? null) === 'approved' ? 'customer.upcoming' : 'customer.history');
+        }
+
+        if (isset($data['subscription_id']) && ! config('subscriptions.enabled')) {
+            return route($user->hasRole('admin') ? 'filament.admin.pages.dashboard' : 'filament.admin.pages.owner-dashboard');
         }
 
         return isset($data['subscription_id'])

@@ -14,6 +14,6 @@ class ManagementAccess
     public static function owner(?User $user, bool $active = false): bool
     {
         return $user?->hasVerifiedEmail() && $user->hasRole('owner') && $user->is_approved
-            && (! $active || $user->hasActiveSubscription());
+            && (! $active || ! config('subscriptions.enabled') || $user->hasActiveSubscription());
     }
 }

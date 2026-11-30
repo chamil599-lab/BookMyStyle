@@ -36,7 +36,7 @@ class SubscriptionPackageResource extends Resource
         /** @var User|null $user */
         $user = Filament::auth()->user();
 
-        return $user?->hasRole(RolesEnum::ADMIN->value) ?? false;
+        return config('subscriptions.enabled') && ($user?->hasRole(RolesEnum::ADMIN->value) ?? false);
     }
 
     public static function getNavigationBadge(): ?string

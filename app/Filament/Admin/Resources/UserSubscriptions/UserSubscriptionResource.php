@@ -95,7 +95,7 @@ class UserSubscriptionResource extends Resource
         /** @var User|null $user */
         $user = Filament::auth()->user();
 
-        return $user?->hasRole([RolesEnum::ADMIN->value, RolesEnum::OWNER->value]) ?? false;
+        return config('subscriptions.enabled') && ($user?->hasRole([RolesEnum::ADMIN->value, RolesEnum::OWNER->value]) ?? false);
     }
 
     /**
@@ -106,7 +106,7 @@ class UserSubscriptionResource extends Resource
         /** @var User|null $user */
         $user = Filament::auth()->user();
 
-        return $user?->hasRole(RolesEnum::ADMIN->value) ?? false;
+        return config('subscriptions.enabled') && ($user?->hasRole(RolesEnum::ADMIN->value) ?? false);
     }
 
     /**
@@ -117,7 +117,7 @@ class UserSubscriptionResource extends Resource
         /** @var User|null $user */
         $user = Filament::auth()->user();
 
-        return ($user?->hasRole(RolesEnum::ADMIN->value) ?? false) && $record->isPending();
+        return config('subscriptions.enabled') && ($user?->hasRole(RolesEnum::ADMIN->value) ?? false) && $record->isPending();
     }
 
     /**

@@ -113,3 +113,13 @@ it('allows owner sign-in without granting a paid subscription', function () {
     $this->withToken($result['token'])->getJson('/api/v1/admin/overview')->assertForbidden();
     expect($this->owner->hasActiveSubscription())->toBeFalse();
 });
+
+it('supports free owner device sign-in without a subscription', function () {
+    config(['subscriptions.enabled' => false]);
+    $request = startOwnerDevice($this);
+    $this->actingAs($this->owner)->post('/mobile-owner-app-access', ['code' => $request['code']])->assertOk();
+    $this->postJson('/api/v1/mobile-owner-login/poll', ['secret' => $request['secret']])
+        ->assertOk()->assertJsonPath('status', 'approved')->assertJsonPath('user.is_approved', true)
+        ->assertJsonStructure(['token', 'user' => ['id', 'name', 'email', 'role', 'is_approved']]);
+    expect($this->owner->tokens()->count())->toBe(1)->and($this->owner->hasActiveSubscription())->toBeFalse();
+});

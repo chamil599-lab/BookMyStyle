@@ -15,6 +15,11 @@ class SendSubscriptionExpiryReminders extends Command
 
     public function handle(): int
     {
+        if (! config('subscriptions.enabled')) {
+            $this->info('Subscriptions are disabled; no reminders sent.');
+
+            return self::SUCCESS;
+        }
         $subscriptions = UserSubscription::query()->active()
             ->where('ends_at', '>=', now()->addDays(3)->startOfDay())
             ->where('ends_at', '<', now()->addDays(4)->startOfDay())

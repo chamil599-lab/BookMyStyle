@@ -14,6 +14,10 @@ class CheckSubscription
         $user = Auth::user();
         abort_unless($user, 401);
 
+        if (! config('subscriptions.enabled')) {
+            return $next($request);
+        }
+
         // Skip for admins
         if ($user->hasRole('admin') || $user->hasRole('super_admin')) {
             return $next($request);

@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class SubscriptionPackagePolicy extends AdminOnlyPolicy
 {
+    public function viewAny(User $user): bool
+    {
+        return config('subscriptions.enabled') && parent::viewAny($user);
+    }
+
     public function delete(User $user, Model $record): bool
     {
         return parent::delete($user, $record) && ! $record->subscriptions()

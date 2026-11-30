@@ -13,6 +13,7 @@ use App\Models\SubscriptionPackage;
 use App\Models\User;
 use App\Services\BookingService;
 use App\Services\CatalogueManagement;
+use App\Services\SalonClosureService;
 use App\Services\SubscriptionService;
 use App\Support\BookingValue;
 use App\Support\ManagementAccess;
@@ -35,12 +36,12 @@ class MobileOwnerController extends Controller
 
     protected function calendarAllowed(User $actor): bool
     {
-        return (bool) $actor->activeSubscription?->package?->calendar;
+        return ! config('subscriptions.enabled') || (bool) $actor->activeSubscription?->package?->calendar;
     }
 
     protected function analyticsAllowed(User $actor): bool
     {
-        return (bool) $actor->activeSubscription?->package?->analytics;
+        return ! config('subscriptions.enabled') || (bool) $actor->activeSubscription?->package?->analytics;
     }
 
     protected function actor(Request $request): User
@@ -122,15 +123,17 @@ class MobileOwnerController extends Controller
         $bookings = Booking::whereIn('salon_id', $ids);
 
         return response()->json(['data' => [
+            'subscriptions_enabled' => (bool) config('subscriptions.enabled'),
+            'access_mode' => config('subscriptions.enabled') ? 'subscription' : 'free',
             'account' => $actor->only(['id', 'name', 'email', 'email_verified_at', 'is_approved']),
-            'capabilities' => ['manage' => (bool) $subscription, 'analytics' => (bool) $subscription?->package?->analytics,
-                'calendar' => (bool) $subscription?->package?->calendar, 'create_salon' => Gate::forUser($actor)->allows('create', Salon::class)],
+            'capabilities' => ['manage' => ManagementAccess::owner($actor, true), 'analytics' => $this->analyticsAllowed($actor),
+                'calendar' => $this->calendarAllowed($actor), 'create_salon' => Gate::forUser($actor)->allows('create', Salon::class)],
             'summary' => ['salons' => $this->salonQuery($actor)->count(), 'services' => Service::where('created_by', $actor->id)->count(),
                 'bookings' => (clone $bookings)->count(), 'pending' => (clone $bookings)->where('status', 'pending')->count(),
                 'today' => (clone $bookings)->whereDate('date', today())->count(),
                 'booking_value' => BookingValue::total(BookingValue::query($ids))],
             'subscription' => $subscription ? $this->subscriptionPayload($subscription) : null,
-            'today' => $subscription ? (clone $bookings)->whereDate('date', today())->with(['salon', 'service'])->orderBy('time')->limit(5)->get()->map(fn ($b) => $this->bookingPayload($b)) : [],
+            'today' => ManagementAccess::owner($actor, true) ? (clone $bookings)->whereDate('date', today())->with(['salon', 'service'])->orderBy('time')->limit(5)->get()->map(fn ($b) => $this->bookingPayload($b)) : [],
         ]]);
     }
 
@@ -292,7 +295,7 @@ class MobileOwnerController extends Controller
     {
         $actor = $this->active($request);
         $salon = $this->salon($request, $id);
-        app(\App\Services\SalonClosureService::class)->save($actor, $salon, $request->all());
+        app(SalonClosureService::class)->save($actor, $salon, $request->all());
 
         return $this->closedDates($request, $id);
     }
@@ -382,16 +385,22 @@ class MobileOwnerController extends Controller
         $actor = $this->actor($request);
 
         return response()->json(['data' => [
+            'subscriptions_enabled' => (bool) config('subscriptions.enabled'),
             'history' => $actor->subscriptions()->with('package')->latest('id')->get()->map(fn ($s) => $this->subscriptionPayload($s)),
-            'packages' => SubscriptionPackage::active()->ordered()->get()->filter(fn ($p) => $p->isAvailable())->map(fn ($p) => $p->only([
+            'packages' => config('subscriptions.enabled') ? SubscriptionPackage::active()->ordered()->get()->filter(fn ($p) => $p->isAvailable())->map(fn ($p) => $p->only([
                 'id', 'name', 'price', 'duration_days', 'max_salons', 'max_staff', 'max_services', 'max_bookings_per_month', 'analytics', 'calendar', 'features', 'is_popular',
-            ]))->values(),
+            ]))->values() : [],
         ]]);
     }
 
     public function requestSubscription(Request $request)
     {
         $actor = $this->actor($request);
+        if (! config('subscriptions.enabled')) {
+            return response()->json(['success' => false, 'code' => 'subscriptions_disabled',
+                'message' => 'BookMyStyle is currently free. A subscription is not required.'], 403);
+        }
+
         $data = $request->validate(['package_id' => 'required|integer|exists:subscription_packages,id']);
         $record = app(SubscriptionService::class)->request($actor, SubscriptionPackage::findOrFail($data['package_id']), $request->only(['payment_method', 'transaction_id']), $actor);
 

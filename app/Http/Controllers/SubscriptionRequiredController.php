@@ -13,6 +13,10 @@ class SubscriptionRequiredController extends Controller
         $user = $request->user()?->fresh();
         abort_unless(ManagementAccess::owner($user), 403);
 
+        if (! config('subscriptions.enabled')) {
+            return redirect()->route('filament.admin.pages.owner-dashboard');
+        }
+
         return redirect(SubscriptionPlans::getUrl(panel: 'admin'));
     }
 }

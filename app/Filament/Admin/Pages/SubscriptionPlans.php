@@ -18,7 +18,7 @@ class SubscriptionPlans extends Page
 
     public static function canAccess(): bool
     {
-        return ManagementAccess::owner(Filament::auth()->user()?->fresh());
+        return config('subscriptions.enabled') && ManagementAccess::owner(Filament::auth()->user()?->fresh());
     }
 
     protected function getViewData(): array
