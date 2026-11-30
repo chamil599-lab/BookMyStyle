@@ -14,11 +14,11 @@ class ServicePageForm
         return $schema
             ->components([
                 TextInput::make('title')
-                    ->required(),
+                    ->required()
+                    ->helperText('Use the same service name or slug as salon services. The public starting price is calculated automatically from matching published services at salons that show prices.'),
                 TextInput::make('slug'),
                 Textarea::make('description')
                     ->columnSpanFull(),
-                TextInput::make('price'),
                 TextInput::make('duration'),
                 FileUpload::make('image')
                     ->disk('public')

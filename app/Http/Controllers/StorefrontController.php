@@ -39,7 +39,7 @@ class StorefrontController extends Controller
     {
         $mode = $request->route()->getName();
         $filters = $request->validate(['category' => 'nullable|string|max:100', 'page' => 'nullable|integer|min:1|max:10000']);
-        $query = $mode === 'deals' ? DealsPage::where('status', 1) : ServicePage::where('status', 'published');
+        $query = $mode === 'deals' ? DealsPage::where('status', 1) : ServicePage::where('status', 'published')->withStartingPrice();
         $column = $mode === 'deals' ? 'category' : 'category_name';
         $categories = (clone $query)->whereNotNull($column)->distinct()->orderBy($column)->pluck($column);
         if ($filters['category'] ?? null) {

@@ -73,11 +73,14 @@ class PublicContentController extends Controller
     {
         $pages = ServicePage::where('status', 'published')
             ->orderByDesc('created_at')
-            ->get([
-                'id', 'title', 'slug', 'description', 'price', 'duration',
+            ->select([
+                'id', 'title', 'slug', 'description', 'duration',
                 'image', 'features', 'category_id', 'category_name', 'category_color',
-            ]);
+            ])->withStartingPrice()->get();
 
+        $pages->each(function ($page) {
+            $page->price = $page->starting_price;
+        });
         return response()->json($pages);
     }
 

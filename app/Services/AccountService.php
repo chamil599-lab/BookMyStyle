@@ -42,7 +42,12 @@ class AccountService
 
     public function credentials(string $email, string $password): User
     {
-        $user = User::where('email', strtolower(trim($email)))->first();
+        // Match the website's exact email lookup for existing accounts first.
+        $email = trim($email);
+        $user = User::where('email', $email)->first();
+        if (! $user && $email !== strtolower($email)) {
+            $user = User::where('email', strtolower($email))->first();
+        }
         if (! $user || ! $user->password || ! Hash::check($password, $user->password)) {
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }

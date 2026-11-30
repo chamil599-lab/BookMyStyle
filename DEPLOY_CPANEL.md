@@ -15,6 +15,8 @@ For any future installation update, preserve the production key, database and up
 
 ## Target: bookmystyle.limach.lk
 
+Daily private database/application/public-file backups with three-day retention are prepared in [the cPanel backup instructions](deployment/cpanel/BACKUPS.md). Upload and configure the cron there to activate them; production execution remains unverified.
+
 The production origin is `https://bookmystyle.limach.lk`. Start from `.env.production.example`, supply the actual cPanel database and SMTP credentials privately, and preserve the existing production `APP_KEY`. The template uses host-only session cookies for this subdomain.
 
 This host uses the split layout recorded above. The package generator adjusts the public entry point to load `/home/limachlk/bookmystyle` and binds Laravel's public path to `/home/limachlk/public_html/bookmystyle.limach.lk` for both HTTP and Artisan. On another host that permits changing the document root, pointing directly to the application's `public` directory is also supported by the source. Keep the main domain's application separate.

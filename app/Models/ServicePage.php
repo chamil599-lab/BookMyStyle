@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ServicePage extends Model
@@ -33,6 +34,22 @@ class ServicePage extends Model
     ];
 
     // Relations
+    public function scopeWithStartingPrice(Builder $query): Builder
+    {
+        return $query->addSelect(['starting_price' => Service::query()
+            ->selectRaw('MIN(services.price)')
+            ->published()
+            ->where('price', '>=', 0)
+            ->where(function ($match) {
+                $match->whereRaw('LOWER(TRIM(services.title)) = LOWER(TRIM(service_pages.title))')
+                    ->orWhere(function ($slug) {
+                        $slug->whereNotNull('service_pages.slug')->where('service_pages.slug', '!=', '')
+                            ->whereColumn('services.slug', 'service_pages.slug');
+                    });
+            })
+            ->whereIn('services.created_by', Salon::publiclyVisible()->where('show_price', true)->select('salons.created_by'))]);
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');

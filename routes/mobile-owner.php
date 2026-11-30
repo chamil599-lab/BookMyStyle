@@ -9,6 +9,8 @@ Route::prefix('v1/owner')->middleware([PrivateAccountResponse::class, 'auth:sanc
     Route::get('overview', [Owner::class, 'overview']);
     Route::get('lookups', [Owner::class, 'lookups']);
     Route::get('salons', [Owner::class, 'salons']);
+    Route::get('salons/{id}/closed-dates', [Owner::class, 'closedDates'])->whereNumber('id');
+    Route::patch('salons/{id}/closed-dates', [Owner::class, 'saveClosedDates'])->whereNumber('id');
     Route::post('salons', [Owner::class, 'saveSalon']);
     Route::patch('salons/{id}', [Owner::class, 'saveSalon'])->whereNumber('id');
     Route::delete('salons/{id}', [Owner::class, 'deleteSalon'])->whereNumber('id');

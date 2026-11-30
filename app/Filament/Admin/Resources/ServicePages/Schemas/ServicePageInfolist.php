@@ -19,8 +19,6 @@ class ServicePageInfolist
                 TextEntry::make('description')
                     ->placeholder('-')
                     ->columnSpanFull(),
-                TextEntry::make('price')
-                    ->placeholder('-'),
                 TextEntry::make('duration')
                     ->placeholder('-'),
                 ImageEntry::make('image')

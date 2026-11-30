@@ -125,6 +125,28 @@ it('publishes only managed service and deal content intended for public display'
     $this->get('/deals')->assertOk()->assertSee('Public offer')->assertDontSee('Hidden offer');
 });
 
+it('calculates service page starting prices from matching public salon services', function () {
+    ServicePage::create(['title' => 'Signature cut', 'slug' => 'signature-cut', 'price' => '1', 'status' => 'published']);
+    $cheaper = $this->service->replicate();
+    $cheaper->price = 1500;
+    $cheaper->save();
+    $unrelated = $this->service->replicate();
+    $unrelated->fill(['title' => 'Unrelated treatment', 'slug' => 'unrelated', 'price' => 10])->save();
+
+    $this->get('/services')->assertOk()->assertSee('From LKR 1,500.00')->assertDontSee('From LKR 10.00');
+    $this->getJson('/api/service-pages')->assertOk()->assertJsonPath('0.price', 1500);
+
+    $cheaper->update(['status' => 'draft']);
+    $this->get('/services')->assertOk()->assertSee('From LKR 9,999.55');
+    $this->salon->update(['show_price' => false]);
+    $this->get('/services')->assertOk()->assertSee('Contact salon for pricing')->assertDontSee('From LKR');
+    $this->getJson('/api/service-pages')->assertOk()->assertJsonPath('0.price', null);
+
+    $this->salon->update(['show_price' => true]);
+    $this->owner->update(['is_approved' => false]);
+    $this->get('/services')->assertOk()->assertSee('Contact salon for pricing')->assertDontSee('From LKR');
+});
+
 it('uses current capacity and full duration for available slots', function () {
     Booking::create(['salon_id' => $this->salon->id, 'service_id' => $this->service->id, 'name' => 'Booked', 'email' => 'booked@example.test',
         'phone' => '123', 'date' => today()->addDay()->format('Y-m-d'), 'time' => '09:00', 'status' => 'pending']);

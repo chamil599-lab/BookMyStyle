@@ -8,6 +8,8 @@ Route::prefix('v1/admin')->middleware([PrivateAccountResponse::class, 'auth:sanc
     Route::get('overview', [Admin::class, 'overview']);
     Route::get('lookups', [Admin::class, 'lookups']);
     Route::get('salons', [Admin::class, 'salons']);
+    Route::get('salons/{id}/closed-dates', [Admin::class, 'closedDates'])->whereNumber('id');
+    Route::patch('salons/{id}/closed-dates', [Admin::class, 'saveClosedDates'])->whereNumber('id');
     Route::post('salons', [Admin::class, 'saveSalon']);
     Route::patch('salons/{id}', [Admin::class, 'saveSalon'])->whereNumber('id');
     Route::delete('salons/{id}', [Admin::class, 'deleteSalon'])->whereNumber('id');

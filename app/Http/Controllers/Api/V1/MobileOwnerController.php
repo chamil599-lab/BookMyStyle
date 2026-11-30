@@ -90,7 +90,7 @@ class MobileOwnerController extends Controller
 
     protected function salonPayload(Salon $salon): array
     {
-        return $salon->only(['id', 'name', 'owner_name', 'slug', 'location', 'description', 'phone', 'email',
+        return $salon->only(['id', 'name', 'owner_name', 'slug', 'location', 'map_url', 'description', 'phone', 'email',
             'number_of_staff', 'show_price', 'facebook_page', 'instagram_page', 'tiktok_page']) + [
                 'open_time' => $salon->open_time?->format('H:i'), 'close_time' => $salon->close_time?->format('H:i'),
                 'archived' => $salon->deleted_at !== null,
@@ -277,6 +277,24 @@ class MobileOwnerController extends Controller
         // Read persisted defaults, types and column order before fingerprinting.
         // Newly inserted attributes need not match a subsequently loaded model.
         return response()->json(['data' => $this->bookingPayload($record->fresh(['salon', 'service']))], $id ? 200 : 201);
+    }
+
+    public function closedDates(Request $request, int $id)
+    {
+        $salon = $this->salon($request, $id);
+        Gate::forUser($this->actor($request))->authorize('view', $salon);
+
+        return response()->json(['data' => ['dates' => $salon->closedDates()
+            ->where('date', '>=', today()->format('Y-m-d'))->orderBy('date')->pluck('date')->all()]]);
+    }
+
+    public function saveClosedDates(Request $request, int $id)
+    {
+        $actor = $this->active($request);
+        $salon = $this->salon($request, $id);
+        app(\App\Services\SalonClosureService::class)->save($actor, $salon, $request->all());
+
+        return $this->closedDates($request, $id);
     }
 
     public function slots(Request $request)

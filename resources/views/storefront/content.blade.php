@@ -20,7 +20,8 @@
                             @if($item->badge)<p class="inline-block bg-[var(--cream)] px-3 py-1 text-xs mb-4">{{ $item->badge }}</p>@endif
                             @if($item->valid_until)<p class="muted text-xs mb-4">{{ $item->valid_until->lt(today()) ? 'Offer ended' : 'Valid until' }} {{ $item->valid_until->format('d M Y') }}</p>@endif
                         @else
-                            <p class="font-bold mb-4">@if($item->price !== null)LKR {{ number_format((float)$item->price, 2) }}@else Contact salon for pricing @endif <span class="muted text-xs font-normal ml-2">{{ $item->duration }} minutes</span></p>
+                            <p class="font-bold mb-2">@if($item->starting_price !== null)From LKR {{ number_format((float)$item->starting_price, 2) }}@else Contact salon for pricing @endif</p>
+                            <p class="muted text-xs mb-4">Prices and duration vary by salon.</p>
                         @endif
                         @if(is_array($item->features))
                             <ul class="text-sm muted space-y-2 mb-6">

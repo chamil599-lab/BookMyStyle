@@ -23,8 +23,6 @@ class ServicePagesTable
                     ->searchable(),
                 TextColumn::make('slug')
                     ->searchable(),
-                TextColumn::make('price')
-                    ->searchable(),
                 TextColumn::make('duration')
                     ->searchable(),
                 ImageColumn::make('image'),
