@@ -10,7 +10,7 @@ database mutation, global PHP installation or Android release has been performed
 | --- | --- |
 | PHP used for local verification | 8.5.13, official Windows x64 NTS build, SHA-256 checked |
 | Laravel | 13.44.1 |
-| Filament and media plugin | 5.12.2 |
+| Filament and media plugin | 5.12.3 |
 | Livewire | 4.4.10 |
 | Guava Calendar | 3.2.2 |
 | Spatie Permission | 8.5.2 |
@@ -25,6 +25,10 @@ The original subscription version remains at `subscription-baseline-2026-11-30`
 `free-owner-access-candidate-2026-11-30` (`0e52815`). Their prepared archives remain
 in the earlier `.local/free-access-candidate-20261130/output` directory. Neither
 checkpoint is overwritten, merged into main or pushed by this preparation.
+
+The first PHP 8.5 snapshot (`14dadd3`) is also preserved under its candidate tag.
+Final archives include the subsequently published Filament 5.12.3 patch and are
+identified by the `php85-free-owner-access-candidate-2026-12-01-r2` tag and manifest.
 
 ## Compatibility changes
 
