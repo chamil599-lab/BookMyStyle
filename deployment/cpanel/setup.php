@@ -35,8 +35,8 @@ if (! $lock || ! flock($lock, LOCK_EX | LOCK_NB)) {
 $report = ['mode' => $mode, 'php' => PHP_VERSION, 'status' => 'failed', 'steps' => []];
 $code = 1;
 try {
-    if (PHP_VERSION_ID < 80400 || PHP_VERSION_ID >= 80500) {
-        throw new RuntimeException('PHP 8.4 required for this prepared release.');
+    if (PHP_VERSION_ID < 80500 || PHP_VERSION_ID >= 80600) {
+        throw new RuntimeException('PHP 8.5 required for this prepared release.');
     }
     $required = ['pdo_mysql', 'gd'];
     $lockData = json_decode(file_get_contents($root.'/composer.lock'), true, 512, JSON_THROW_ON_ERROR);

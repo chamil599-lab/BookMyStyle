@@ -58,7 +58,8 @@ class StorefrontController extends Controller
 
     public function sitemap()
     {
-        return response()->view('storefront.sitemap', ['salons' => Salon::publiclyVisible()->orderBy('id')->get(['id', 'updated_at'])])
+        return response('<?xml version="1.0" encoding="UTF-8"?>'."\n".
+            view('storefront.sitemap', ['salons' => Salon::publiclyVisible()->orderBy('id')->get(['id', 'updated_at'])])->render())
             ->header('Content-Type', 'application/xml; charset=UTF-8');
     }
 

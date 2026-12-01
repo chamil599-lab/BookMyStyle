@@ -2,6 +2,14 @@
 
 ## Free-version subscription configuration
 
+Current upgrade target: PHP 8.5, Laravel 13, Filament 5 and Livewire 4. The cPanel
+PHP 8.5 option is user-confirmed; its CLI path/extensions still require the private
+runtime check. The historical PHP 8.4 paths and evidence below describe the old
+installation and must not be interpreted as verification of the new runtime.
+
+See [the PHP 8.5 candidate record](docs/deployment/php85-candidate-2026-12-01.md)
+for compatibility changes, preserved Git checkpoints and verification scope.
+
 For this existing installation, use [the free-access upgrade instructions](deployment/cpanel/FREE-ACCESS-UPDATE.md), not the fresh-install setup steps. The package is a local candidate until host acceptance checks and Android verification are complete.
 
 `SUBSCRIPTIONS_ENABLED=false` is the central setting for the free version, read as

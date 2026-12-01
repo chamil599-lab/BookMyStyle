@@ -2,7 +2,7 @@
 
 Target: https://bookmystyle.limach.lk
 
-These packages are prepared for PHP 8.4, private application path `/home/limachlk/bookmystyle`, and public document root `/home/limachlk/public_html/bookmystyle.limach.lk`. They do not contain the development `.env`, database, accounts, uploaded media, or an administrator password. Do not extract the application archive into the public document root.
+Current source requires PHP 8.5, private application path `/home/limachlk/bookmystyle`, and public document root `/home/limachlk/public_html/bookmystyle.limach.lk`. They do not contain the development `.env`, database, accounts, uploaded media, or an administrator password. Do not extract the application archive into the public document root. This guide is for a fresh database only; use [the PHP 8.5 upgrade guide](FREE-ACCESS-UPDATE.md) for the already-hosted site. Historical October packages remain PHP 8.4 packages and must not be mixed with the new source.
 
 ## Upload
 
@@ -11,7 +11,7 @@ These packages are prepared for PHP 8.4, private application path `/home/limachl
 3. Upload and extract `bookmystyle-public.zip` in `/home/limachlk/public_html/bookmystyle.limach.lk`. `index.php`, `.htaccess`, `build`, `css`, `js` and `images` belong directly here. Remove a hosting placeholder `index.html` if present. Delete this ZIP after extraction.
 4. In the private application folder, copy `.env.example` to `.env`. Enter the actual MySQL credentials, SMTP credentials, and Google client credentials if Google login will be enabled. Keep `APP_KEY=` blank for this fresh install. Leave reminders, push and cleanup disabled initially. Set `.env` permissions to 0600 if supported by the PHP handler; otherwise use the host's recommended private permissions. Do not use 0777.
 5. Under `/home/limachlk/bookmystyle/ops`, copy `admin.json.example` to `admin.json`. Fill the three JSON values with your real administrator name, email, and a unique password of at least 16 characters. Keep valid JSON, including escaping any double quotes or backslashes. This file remains outside the document root and is deleted automatically after successful initialization.
-6. Confirm the subdomain uses PHP 8.4 with the required extensions and that HTTPS works. The confirmed CLI executable on this host is `/usr/local/bin/php` (PHP 8.4.26). `/usr/bin/php` is CGI/FastCGI and must not be used for this CLI-only helper. Reconfirm the CLI path if moving to another host.
+6. Confirm the subdomain uses PHP 8.5 with the required extensions and that HTTPS works. Independently verify a PHP 8.5 CLI executable and replace `/path/to/php85` in every command below. The historically confirmed `/usr/local/bin/php` was PHP 8.4.26 and is not evidence of PHP 8.5 CLI support. `/usr/bin/php` is CGI/FastCGI and must not be used for this CLI-only helper.
 
 ## Run setup through temporary Cron Jobs
 
@@ -20,7 +20,7 @@ In cPanel **Cron Jobs**, choose **Once Per Minute**. Add only one setup job at a
 First run:
 
 ```sh
-/usr/local/bin/php /home/limachlk/bookmystyle/ops/setup.php --new-key >> /home/limachlk/bookmystyle-setup.log 2>&1
+/path/to/php85 /home/limachlk/bookmystyle/ops/setup.php --new-key >> /home/limachlk/bookmystyle-setup.log 2>&1
 ```
 
 Wait for the next minute, then use File Manager to read:
@@ -42,7 +42,7 @@ Repeat the same command, replacing only its mode, in this order:
 
 Delete each temporary cron entry after success. The helper uses a private lock and completion markers so successfully completed modes do not repeat. If a report says `failed`, stop and resolve that mode before proceeding. Do not delete completion markers to rerun initialization or key generation.
 
-After initialization, verify that `ops/admin.json` was automatically removed. Review the seeded subscription plans and prices in the dashboard before opening paid subscriptions to customers. The trial plan is `pro-salon`, with the existing registration trial behavior.
+After initialization, verify that `ops/admin.json` was automatically removed. Free access is the default: leave `SUBSCRIPTIONS_ENABLED=false` and `SUBSCRIPTION_REMINDERS_ENABLED=false`. Seeded plans are retained for a future paid mode; free-mode registration creates no trial and still requires email verification and admin approval.
 
 After preparation, if changing `.env`, remove **only** `bootstrap/cache/config.php` and `storage/app/deployment/prepare.done` using File Manager, then run `--prepare` again. Do not remove uploads or database records.
 
@@ -58,7 +58,7 @@ Check these URLs:
 - https://bookmystyle.limach.lk/privacy-policy
 - https://bookmystyle.limach.lk/delete-account
 
-Log in with the administrator credentials you entered. Check one controlled image upload, outgoing verification/reset mail, and role access. A new database has no salons or website content until you create them through the dashboard. Verify a new owner can register and receives the intended trial. Ask the host to disable script execution for uploaded media, including the storage link target.
+Log in with the administrator credentials you entered. Check one controlled image upload, outgoing verification/reset mail, and role access. A new database has no salons or website content until you create them through the dashboard. Verify a new owner can register, verify email, await admin approval and then manage the salon free. Ask the host to disable script execution for uploaded media, including the storage link target.
 
 Remove the private `ops/setup.php` after successful setup. Keep credentials and server files private. A public HTTP 500 can be diagnosed from private `storage/logs` without enabling public debug mode.
 
@@ -67,7 +67,7 @@ Remove the private `ops/setup.php` after successful setup. Keep credentials and 
 After verifying delivery configuration, the scheduler can use a permanent once-per-minute cron:
 
 ```sh
-/usr/local/bin/php /home/limachlk/bookmystyle/artisan schedule:run >> /home/limachlk/bookmystyle-scheduler.log 2>&1
+/path/to/php85 /home/limachlk/bookmystyle/artisan schedule:run >> /home/limachlk/bookmystyle-scheduler.log 2>&1
 ```
 
 The cron alone does not deliver queued push messages. Before enabling push, confirm queue-worker support with the host, set Firebase server credentials outside the public folder, and run the push migration/setup checks. Leave delivery features disabled until this is verified. Monitor and rotate private logs.

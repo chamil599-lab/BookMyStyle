@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Models\UserSubscription;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -227,5 +226,5 @@ it('denies a Filament booking page for a different owner', function () {
     $this->salon->update(['created_by' => $this->admin->id]);
     $this->actingAs($this->owner);
     Livewire::test(EditBooking::class, ['record' => $this->booking->id])
-        ->assertSuccessful();
-})->throws(ModelNotFoundException::class);
+        ->assertNotFound();
+});

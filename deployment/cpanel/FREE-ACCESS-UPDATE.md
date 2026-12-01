@@ -1,4 +1,4 @@
-# Free owner access: existing cPanel installation update
+# PHP 8.5 / Laravel 13: free owner access update
 
 Target: `https://bookmystyle.limach.lk`. This is an upgrade candidate, not a fresh
 installation and not a record of a production deployment. It follows the confirmed
@@ -7,6 +7,13 @@ installation and not a record of a production deployment. It follows the confirm
 key generation or administrator initialization steps in `UPLOAD-STEPS.md`.
 
 ## Contents and prerequisites
+
+This candidate targets PHP 8.5, Laravel 13, Filament 5 and Livewire 4. It supersedes
+the prepared Laravel 12 free-access ZIPs. Do not mix files or dependencies between
+those candidates. The user confirmed cPanel offers PHP 8.5; the PHP 8.5 CLI path
+and extensions still need the runtime check below. Guava Calendar 3, its matching
+browser assets, and Spatie Permission 8 are included. Permission tables are retained;
+no new permission migration is introduced by this upgrade.
 
 The application archive includes current application/configuration/routes/views,
 the locked production dependency installation, and migration source files. The
@@ -23,7 +30,12 @@ whether they are recorded and can run only those two forward migrations. It neve
 initializes accounts, seeds records, resets tables or rotates the key. Review this
 combined scope before rollout; do not treat it as a subscription-only file patch.
 
-Use the confirmed CLI `/usr/local/bin/php` (PHP 8.4); `/usr/bin/php` is CGI/FastCGI.
+The historically confirmed CLI `/usr/local/bin/php` was PHP 8.4. Do not assume it
+becomes PHP 8.5 when changing the domain setting. `/usr/bin/php` is CGI/FastCGI.
+Confirm the host's PHP 8.5 CLI executable independently, for example
+`/opt/alt/php85/usr/bin/php` on CloudLinux or an EasyApache PHP 8.5 CLI path if
+provided by the host. These are candidates, not verified paths on this account.
+Both the domain PHP handler and the cron/worker PHP executable must use PHP 8.5.
 Ensure there is enough private disk space for the archives, extracted dependencies
 and a full backup. Verify backup restoration before relying on it. See [backups](BACKUPS.md).
 The Android project is absent here; review [the API/client checks](../../docs/migration/free-owner-mobile-api.md)
@@ -37,16 +49,17 @@ the backup outside `public_html` and keep an off-server copy. Preserve the old
 public build assets for rollback. Stop existing workers during the maintenance
 window and resume them through the host's established process afterward.
 
-Extract `01-free-access-prepare.zip` directly into `/home/limachlk/bookmystyle`.
+Extract `01-php85-free-access-prepare.zip` directly into `/home/limachlk/bookmystyle`.
 It adds `ops/update-free-access.php`, `ops/free-access-manifest.json` and two migration
 files. Delete the uploaded ZIP. Do not put this archive or helper under public_html.
 
 ## Run each mode with a temporary cron
 
-In cPanel Cron Jobs, choose Once Per Minute and add this command:
+First locate the host's PHP 8.5 CLI using a temporary cron. Substitute a candidate
+path and run `--runtime`; this mode does not load Laravel or query the database:
 
 ```sh
-/usr/local/bin/php /home/limachlk/bookmystyle/ops/update-free-access.php --check >> /home/limachlk/bookmystyle-free-update.log 2>&1
+/opt/alt/php85/usr/bin/php /home/limachlk/bookmystyle/ops/update-free-access.php --runtime >> /home/limachlk/bookmystyle-free-update.log 2>&1
 ```
 
 After it runs, inspect the private report at:
@@ -59,9 +72,25 @@ Proceed only when `mode` matches the command just run and `status` is `completed
 Remove each temporary cron immediately after success. Stop on failure; keep logs
 private. An older report does not prove the latest command ran.
 
+Require a matching `--runtime` completed report showing `php: 8.5.x` and an empty
+`missing_extensions` list. If the command path is absent or the report fails, stop
+and obtain the correct PHP 8.5 CLI path/extensions from the host. Remove the cron.
+Use the verified PHP 8.5 path for the following commands, scheduler and workers.
+
+Enter maintenance using the existing PHP 8.4 CLI before switching the domain:
+
+```sh
+/usr/local/bin/php /home/limachlk/bookmystyle/ops/update-free-access.php --down >> /home/limachlk/bookmystyle-free-update.log 2>&1
+```
+
+Confirm its completed report and `maintenance: true`, then remove the cron. Select
+PHP 8.5 for this subdomain in cPanel. Leave unrelated domains' PHP settings alone.
+The helper allows PHP 8.4 only for `--down` and `--resume`; the new release checks
+and preparation require PHP 8.5.
+
 1. **`--check`** verifies the existing production application, database, key,
    split public path and migration hashes. Inspect `pending_feature_migrations`.
-2. **`--down`** enters maintenance. Confirm `maintenance: true`.
+2. **`--down`** was completed before the domain runtime switch; keep maintenance active.
 3. **`--migrate`**, only if the check reported pending feature migrations, runs
    just the two October salon migrations. Confirm success before replacing code.
    MySQL DDL may not roll back automatically on failure; inspect actual schema
@@ -70,12 +99,12 @@ private. An older report does not prove the latest command ran.
 ## Replace code and assets while in maintenance
 
 1. In File Manager, rename the existing private `vendor` directory to a private
-   backup name, such as `vendor-before-free-access-20261130`. Keep it for rollback.
+   backup name, such as `vendor-before-php85-20261201`. Keep it for rollback.
    The application will remain unavailable until the new dependencies are extracted.
-2. Extract `02-free-access-application.zip` directly into `/home/limachlk/bookmystyle`,
+2. Extract `02-php85-free-access-application.zip` directly into `/home/limachlk/bookmystyle`,
    allowing replacement of included source and Composer files. It includes a complete
    production `vendor` directory; do not merge old dependency files into it.
-3. Extract `03-free-access-public.zip` directly into
+3. Extract `03-php85-free-access-public.zip` directly into
    `/home/limachlk/public_html/bookmystyle.limach.lk`, allowing replacement of the
    included build manifest and Filament assets. Keep older hashed build files.
 4. Delete uploaded ZIPs. Keep the existing host-specific bootstrap, entry points,
@@ -126,6 +155,8 @@ Keep the site in maintenance and stop temporary cron jobs. Restore the pre-updat
 source/configuration/routes/views, `composer.json`, `composer.lock`, complete
 production `vendor`, previous public manifest and Filament assets from the backup.
 Restore the previous environment settings while preserving the same `APP_KEY`.
+Restore the previous domain PHP handler and matching CLI/worker executable when
+recovering the PHP 8.4 application. Use that previous CLI for recovery `--resume`.
 Merely switching `SUBSCRIPTIONS_ENABLED=true` is not a full source rollback.
 
 If rolling back to the subscription version, owners who registered during free

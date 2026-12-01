@@ -20,7 +20,6 @@ use App\Services\BookingService;
 use App\Services\SubscriptionService;
 use Filament\Facades\Filament;
 use Guava\Calendar\ValueObjects\FetchInfo;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -213,9 +212,19 @@ it('restricts calendar event resolution to owned bookings and the enabled plan f
     expect($events)->toHaveCount(1);
     Livewire::test(BookingCalendarWidget::class)->call('onEventClickJs',
         ['event' => ['extendedProps' => ['model' => User::class, 'key' => $this->customer->id]]])->assertForbidden();
-    expect(fn () => Livewire::test(BookingCalendarWidget::class)->call('onEventClickJs',
-        ['event' => ['extendedProps' => ['model' => Booking::class, 'key' => $foreign->id]]]))
-        ->toThrow(ModelNotFoundException::class);
+    $foreignProps = ['model' => Booking::class, 'key' => (string) $foreign->id,
+        'signature' => \Guava\Calendar\calendar_event_signature(Booking::class, (string) $foreign->id)];
+    Livewire::test(BookingCalendarWidget::class)->call('onEventClickJs',
+        ['event' => ['extendedProps' => $foreignProps]])->assertNotFound();
+    $ownEvent = $widget->getEventsJs(['startStr' => today()->format('Y-m-d'),
+        'endStr' => today()->addDays(7)->format('Y-m-d'), 'tzOffset' => 330])[0];
+    $clickData = ['event' => $ownEvent, 'tzOffset' => 330, 'view' => ['type' => 'dayGridMonth',
+        'title' => 'Bookings', 'currentStart' => today()->toIso8601String(),
+        'currentEnd' => today()->addMonth()->toIso8601String(),
+        'activeStart' => today()->toIso8601String(), 'activeEnd' => today()->addMonth()->toIso8601String()]];
+    Livewire::test(BookingCalendarWidget::class)->call('onEventClickJs', $clickData)->assertSuccessful();
+    $ownEvent['extendedProps']['key'] = (string) $foreign->id;
+    Livewire::test(BookingCalendarWidget::class)->call('onEventClickJs', ['event' => $ownEvent])->assertForbidden();
     $this->package->update(['calendar' => false]);
     $this->owner->unsetRelations();
     Livewire::test(BookingCalendarWidget::class)->assertForbidden();

@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use Filament\Facades\Filament;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Schema;
+use Guava\Calendar\Enums\CalendarViewType;
 use Guava\Calendar\Filament\Actions\DeleteAction;
 use Guava\Calendar\Filament\Actions\EditAction;
 use Guava\Calendar\Filament\CalendarWidget;
@@ -41,7 +42,7 @@ class BookingCalendarWidget extends CalendarWidget
         return $query;
     }
 
-    protected string $calendarView = 'dayGridMonth';
+    protected CalendarViewType $calendarView = CalendarViewType::DayGridMonth;
 
     protected bool $eventClickEnabled = true;
 
@@ -50,6 +51,15 @@ class BookingCalendarWidget extends CalendarWidget
         abort_unless(static::canView(), 403);
         $action ??= data_get($data, 'event.extendedProps.action') ?? 'view';
         abort_unless($action === 'view', 403);
+        $props = data_get($data, 'event.extendedProps', []);
+        abort_unless(is_array($props), 403);
+        $key = $props['key'] ?? null;
+        $signature = $props['signature'] ?? null;
+        abort_unless(($props['model'] ?? null) === Booking::class && is_string($key) && ctype_digit($key)
+            && is_string($signature), 403);
+        abort_unless(hash_equals(\Guava\Calendar\calendar_event_signature(Booking::class, $key,
+            is_scalar($props['action'] ?? null) ? (string) $props['action'] : '',
+            (bool) ($props['dragLocked'] ?? false), (bool) ($props['resizeLocked'] ?? false)), $signature), 403);
         parent::onEventClickJs($data, 'view');
     }
 
@@ -141,6 +151,7 @@ class BookingCalendarWidget extends CalendarWidget
             $end = $start->copy()->addMinutes(max(30, (int) ceil(((int) ($booking->service?->duration ?? 30)) / 30) * 30));
 
             return CalendarEvent::make($booking)
+                ->editable(false)
                 ->title($booking->name.' - '.($booking->service?->title ?? 'N/A'))
                 ->start($start)
                 ->end($end)

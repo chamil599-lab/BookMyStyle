@@ -91,7 +91,7 @@ $readTree = static function (string $base, string $prefix): array {
 };
 $application += $readTree($stage.'/vendor', 'vendor/');
 $public = $readTree($stage.'/public/build', 'build/');
-foreach (['css/filament', 'js/filament', 'fonts/filament'] as $directory) {
+foreach (['css/filament', 'js/filament', 'fonts/filament', 'css/guava', 'js/guava'] as $directory) {
     if (is_dir($stage.'/public/'.$directory)) {
         $public += $readTree($stage.'/public/'.$directory, $directory.'/');
     }
@@ -115,14 +115,14 @@ foreach (['2026_10_29_000001_create_salon_closed_dates_table.php', '2026_10_29_0
     $migrations[$path] = $application[$path];
 }
 $hashes = static fn (array $files): array => array_map(fn ($content) => hash('sha256', $content), $files);
-$manifest = ['update' => 'free-owner-access-2026-11-30', 'source_commit' => $commit,
+$manifest = ['update' => 'free-owner-access-php85-2026-12-01', 'source_commit' => $commit, 'php' => '8.5',
     'subscription_baseline' => trim($git(['rev-parse', 'subscription-baseline-2026-11-30^{}'])),
     'migrations' => $hashes($migrations), 'application' => $hashes($application), 'public' => $hashes($public)];
 $json = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";
 $prepare = $migrations + ['ops/update-free-access.php' => $source('deployment/cpanel/update-free-access.php'),
     'ops/free-access-manifest.json' => $json];
 $checksums = '';
-foreach (['01-free-access-prepare.zip' => $prepare, '02-free-access-application.zip' => $application, '03-free-access-public.zip' => $public] as $name => $files) {
+foreach (['01-php85-free-access-prepare.zip' => $prepare, '02-php85-free-access-application.zip' => $application, '03-php85-free-access-public.zip' => $public] as $name => $files) {
     $zip = new ZipArchive;
     if ($zip->open($output.'/'.$name, ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
         throw new RuntimeException('Cannot create archive.');

@@ -4,6 +4,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -16,6 +17,11 @@ beforeEach(function () {
 });
 
 it('rejects missing and mismatched tokens on browser mutations', function (string $method, string $uri) {
+    $uri = match ($uri) {
+        '/livewire/update' => Livewire::getUpdateUri(),
+        '/livewire/upload-file' => route('livewire.upload-file', [], false),
+        default => $uri,
+    };
     $this->withSession(['_token' => str_repeat('a', 40)]);
     $this->call($method, $uri)->assertStatus(419);
     $this->call($method, $uri, ['_token' => str_repeat('b', 40)])->assertStatus(419);

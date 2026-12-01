@@ -24,7 +24,7 @@
     <fieldset class="booking-times" wire:loading.class="booking-times-loading" wire:target="date,service_id">
         <legend class="label">Choose a time</legend>
         <div class="booking-time-grid" aria-label="Appointment times">
-            @foreach($slots as $slot)
+            @foreach($timeSlots as $slot)
                 <button type="button" wire:key="slot-{{ $date }}-{{ $service_id }}-{{ $slot['time'] }}"
                     wire:click="$set('time', '{{ $slot['time'] }}')"
                     wire:loading.attr="disabled" wire:target="date,service_id"
@@ -39,7 +39,7 @@
         @if(!$date || !$service_id)<p class="muted text-sm mt-2">Choose a service and date to see appointment times.</p>@endif
     </fieldset>
     <p class="muted text-xs">Choose a service and date to see times with room for the full appointment. Availability is checked again when you submit.</p>
-    @if(!$isClosed && $date && $service_id && !collect($slots)->contains('available', true))<p class="muted text-sm">No times available for this selection. Try another date or service.</p>@endif
+    @if(!$isClosed && $date && $service_id && !collect($timeSlots)->contains('available', true))<p class="muted text-sm">No times available for this selection. Try another date or service.</p>@endif
     @if ($errors->any())
         <ul role="alert" class="text-red-700 text-sm">
             @foreach ($errors->all() as $error)

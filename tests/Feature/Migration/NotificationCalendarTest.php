@@ -19,7 +19,6 @@ use App\Services\BookingWhatsApp;
 use App\Services\SubscriptionService;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -90,8 +89,8 @@ it('denies forged notification IDs and stale approval on component mutations', f
     $foreign = fixtureAlert($this->customer);
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs($this->owner);
-    expect(fn () => Livewire::test(NotificationInbox::class)->call('deleteNotification', $foreign->id))
-        ->toThrow(ModelNotFoundException::class);
+    Livewire::test(NotificationInbox::class)->call('deleteNotification', $foreign->id)->assertNotFound();
+    expect($foreign->fresh())->not->toBeNull();
     $component = Livewire::test(NotificationInbox::class);
     $this->owner->update(['is_approved' => false]);
     $component->call('readNotification', $own->id)->assertForbidden();

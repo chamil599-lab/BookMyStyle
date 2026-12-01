@@ -17,7 +17,7 @@ ini_set('display_errors', '0');
 ini_set('memory_limit', '512M');
 $root = dirname(__DIR__);
 $mode = $argv[1] ?? '--check';
-if (! in_array($mode, ['--check', '--down', '--migrate', '--prepare', '--resume'], true)) {
+if (! in_array($mode, ['--runtime', '--check', '--down', '--migrate', '--prepare', '--resume'], true)) {
     fwrite(STDERR, "Unknown update mode.\n");
     exit(1);
 }
@@ -33,11 +33,25 @@ $lock = fopen($reportDir.'/free-access-update.lock', 'c');
 if (! $lock || ! flock($lock, LOCK_EX | LOCK_NB)) {
     exit;
 }
-$report = ['update' => 'free-owner-access-2026-11-30', 'mode' => $mode, 'status' => 'failed', 'steps' => []];
+$report = ['update' => 'free-owner-access-php85-2026-12-01', 'mode' => $mode, 'php' => PHP_VERSION, 'status' => 'failed', 'steps' => []];
 $exitCode = 1;
 try {
-    if (PHP_VERSION_ID < 80400 || PHP_VERSION_ID >= 80500 || ! is_file($root.'/.env')) {
+    $minimumPhp = in_array($mode, ['--down', '--resume'], true) ? 80400 : 80500;
+    if ($minimumPhp > PHP_VERSION_ID || PHP_VERSION_ID >= 80600 || ! is_file($root.'/.env')) {
         throw new RuntimeException('Unexpected runtime.');
+    }
+    if ($mode === '--runtime') {
+        $requiredExtensions = ['ctype', 'curl', 'dom', 'exif', 'fileinfo', 'filter', 'gd', 'hash', 'intl', 'mbstring', 'openssl', 'pdo_mysql', 'session', 'tokenizer', 'xml', 'zip'];
+        $report['missing_extensions'] = array_values(array_filter($requiredExtensions, fn ($extension) => ! extension_loaded($extension)));
+        if ($report['missing_extensions'] !== []) {
+            throw new RuntimeException('Required PHP extensions are missing.');
+        }
+        $report['steps'][] = 'php85_cli_and_extensions_checked';
+        $report['status'] = 'completed';
+        $report['finished_at_utc'] = gmdate('c');
+        file_put_contents($reportDir.'/free-access-update-report.json', json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        echo "PHP 8.5 runtime check completed. Read the private update report.\n";
+        exit(0);
     }
     $loader = require $root.'/vendor/autoload.php';
     if ($loader->isClassMapAuthoritative()) {

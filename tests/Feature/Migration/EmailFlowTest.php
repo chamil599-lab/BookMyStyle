@@ -21,7 +21,7 @@ beforeEach(function () {
 it('renders and delivers a real verification notification into the isolated transport and accepts its link', function () {
     $user = app(AccountService::class)->register(['name' => 'Email fixture', 'email' => 'mail-flow@example.test',
         'password' => 'fixture-password', 'password_confirmation' => 'fixture-password']);
-    expect(($this->messages)()->map(fn ($sent) => $sent->getOriginalMessage()->getSubject())->all())->toBe(['Verify Email Address']);
+    expect(($this->messages)()->map(fn ($sent) => $sent->getOriginalMessage()->getSubject())->all())->toBe(['Verify your email address']);
     $message = ($this->messages)()->last()->getOriginalMessage();
     expect($message->getTo()[0]->getAddress())->toBe($user->email);
     preg_match('/href="([^"]*verify-email\/[^\"]+)"/', $message->getHtmlBody(), $matches);

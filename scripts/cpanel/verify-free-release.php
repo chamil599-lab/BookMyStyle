@@ -17,6 +17,9 @@ use Illuminate\Support\Facades\Facade;
 if (PHP_SAPI !== 'cli') {
     exit(1);
 }
+if (PHP_VERSION_ID < 80500 || PHP_VERSION_ID >= 80600) {
+    throw new RuntimeException('Verify this release using PHP 8.5.');
+}
 $root = dirname(__DIR__, 2);
 $stage = realpath($argv[1] ?? '');
 if (! $stage || ! str_starts_with($stage, realpath($root.'/.local').DIRECTORY_SEPARATOR)
@@ -102,7 +105,7 @@ $overview = $check('/api/v1/owner/overview', 200, true);
 if (($overview['data']['access_mode'] ?? null) !== 'free' || ! ($overview['data']['capabilities']['manage'] ?? false)) {
     throw new RuntimeException('Mobile free access contract failed.');
 }
-foreach (['/up' => 200, '/' => 200, '/filament/login' => 200, '/api/v1/catalogue/salons?per_page=1' => 200,
+foreach (['/up' => 200, '/' => 200, '/sitemap.xml' => 200, '/filament/login' => 200, '/api/v1/catalogue/salons?per_page=1' => 200,
     '/api/auth/me' => 401] as $path => $status) {
     $check($path, $status);
 }
