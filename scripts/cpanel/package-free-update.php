@@ -73,9 +73,11 @@ foreach ($locked['packages'] as $package) {
         throw new RuntimeException('Production dependency versions differ from lockfile.');
     }
 }
-$readTree = static function (string $base, string $prefix): array {
+$readTree = static function (string $base, string $prefix, array $skipDirectories = []): array {
     $files = [];
-    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS)) as $file) {
+    $iterator = new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS),
+        static fn ($entry) => ! in_array(str_replace('\\', '/', substr($entry->getPathname(), strlen($base) + 1)), $skipDirectories, true));
+    foreach (new RecursiveIteratorIterator($iterator) as $file) {
         $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($base) + 1));
         if ($file->isLink() || ! $file->isFile()) {
             throw new RuntimeException('Unexpected artifact link.');
@@ -89,7 +91,56 @@ $readTree = static function (string $base, string $prefix): array {
 
     return $files;
 };
-$application += $readTree($stage.'/vendor', 'vendor/');
+$reusedGoogle = [];
+$reuseEvidence = null;
+if (isset($argv[3])) {
+    $baseArchive = realpath($argv[3]);
+    if (! $baseArchive || ! str_starts_with($baseArchive, realpath($root.'/.local').DIRECTORY_SEPARATOR)) {
+        throw new RuntimeException('The reusable archive must be private and inside .local.');
+    }
+    $checksumFile = file_get_contents(dirname($baseArchive).'/SHA256SUMS.txt');
+    if (! preg_match('~^([a-f0-9]{64})  '.preg_quote(basename($baseArchive), '~').'$~m', $checksumFile, $match)
+        || ! hash_equals($match[1], hash_file('sha256', $baseArchive))) {
+        throw new RuntimeException('Reusable archive checksum mismatch.');
+    }
+    $baseManifest = json_decode(file_get_contents(dirname($baseArchive).'/free-access-manifest.json'), true, 512, JSON_THROW_ON_ERROR);
+    if (($baseManifest['source_commit'] ?? null) !== trim($git(['rev-parse', 'free-owner-access-candidate-2026-11-30^{}']))) {
+        throw new RuntimeException('The reusable archive is not the verified previous candidate.');
+    }
+    $baseZip = new ZipArchive;
+    if ($baseZip->open($baseArchive) !== true) {
+        throw new RuntimeException('Cannot open reusable archive.');
+    }
+    $basePackages = json_decode($baseZip->getFromName('vendor/composer/installed.json'), true, 512, JSON_THROW_ON_ERROR)['packages'];
+    $findGoogle = static fn (array $packages): array => array_values(array_filter($packages, fn ($package) => $package['name'] === 'google/apiclient-services'))[0] ?? [];
+    $baseGoogle = $findGoogle($basePackages);
+    $currentGoogle = $findGoogle($locked['packages']);
+    if ($currentGoogle === [] || ($baseGoogle['version'] ?? null) !== $currentGoogle['version']
+        || ($baseGoogle['source']['reference'] ?? null) !== ($currentGoogle['source']['reference'] ?? null)
+        || ($baseGoogle['dist']['reference'] ?? null) !== ($currentGoogle['dist']['reference'] ?? null)) {
+        throw new RuntimeException('Cannot reuse a different dependency version or source.');
+    }
+    for ($index = 0; $index < $baseZip->numFiles; $index++) {
+        $path = $baseZip->getNameIndex($index);
+        if (! str_starts_with($path, 'vendor/google/apiclient-services/')) {
+            continue;
+        }
+        $contents = $baseZip->getFromIndex($index);
+        if ($contents === false || ! isset($baseManifest['application'][$path])
+            || ! hash_equals($baseManifest['application'][$path], hash('sha256', $contents))) {
+            throw new RuntimeException('Reusable dependency content mismatch.');
+        }
+        $reusedGoogle[$path] = $contents;
+    }
+    $baseZip->close();
+    if ($reusedGoogle === []) {
+        throw new RuntimeException('Reusable dependency is empty.');
+    }
+    $reuseEvidence = ['package' => 'google/apiclient-services', 'version' => $currentGoogle['version'],
+        'source_commit' => $baseManifest['source_commit'], 'archive_sha256' => $match[1]];
+    echo 'Reused '.count($reusedGoogle)." verified unchanged Google SDK files.\n";
+}
+$application += $readTree($stage.'/vendor', 'vendor/', $reusedGoogle === [] ? [] : ['google/apiclient-services']) + $reusedGoogle;
 $public = $readTree($stage.'/public/build', 'build/');
 foreach (['css/filament', 'js/filament', 'fonts/filament', 'css/guava', 'js/guava'] as $directory) {
     if (is_dir($stage.'/public/'.$directory)) {
@@ -116,6 +167,7 @@ foreach (['2026_10_29_000001_create_salon_closed_dates_table.php', '2026_10_29_0
 }
 $hashes = static fn (array $files): array => array_map(fn ($content) => hash('sha256', $content), $files);
 $manifest = ['update' => 'free-owner-access-php85-2026-12-01', 'source_commit' => $commit, 'php' => '8.5',
+    'reused_dependency' => $reuseEvidence,
     'subscription_baseline' => trim($git(['rev-parse', 'subscription-baseline-2026-11-30^{}'])),
     'migrations' => $hashes($migrations), 'application' => $hashes($application), 'public' => $hashes($public)];
 $json = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";

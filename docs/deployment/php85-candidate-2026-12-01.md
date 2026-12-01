@@ -28,7 +28,7 @@ checkpoint is overwritten, merged into main or pushed by this preparation.
 
 The first PHP 8.5 snapshot (`14dadd3`) is also preserved under its candidate tag.
 Final archives include the subsequently published Filament 5.12.3 patch and are
-identified by the `php85-free-owner-access-candidate-2026-12-01-r2` tag and manifest.
+identified by the `php85-free-owner-access-ready-2026-12-01` tag and manifest.
 
 ## Compatibility changes
 
@@ -73,6 +73,13 @@ Local checks use `.local/php-8.5.13/php.exe`; the machine's default PHP/Herd run
 is not changed. Runtime binaries, fixture records, logs and generated caches are
 excluded from Git and upload archives. Production autoload metadata supports
 standard PSR-4 fallback and is verified with the staged production dependencies.
+
+The package builder accepts an optional third argument pointing to the previous
+verified application ZIP. It can reuse only `google/apiclient-services` when its
+version and source/dist references match the new lockfile, the prior archive
+checksum and candidate commit match, and every reused file matches the prior
+manifest. Other dependencies and source are read from the current stage. The new
+manifest records this provenance; all new ZIP entries are verified again.
 
 ## Existing cPanel upgrade
 
