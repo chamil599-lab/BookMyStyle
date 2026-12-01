@@ -28,7 +28,7 @@ checkpoint is overwritten, merged into main or pushed by this preparation.
 
 The first PHP 8.5 snapshot (`14dadd3`) is also preserved under its candidate tag.
 Final archives include the subsequently published Filament 5.12.3 patch and are
-identified by the `php85-free-owner-access-ready-2026-12-01` tag and manifest.
+identified by the `php85-free-owner-access-ready-2026-12-01-r2` tag and manifest.
 
 ## Compatibility changes
 
@@ -46,6 +46,9 @@ identified by the `php85-free-owner-access-ready-2026-12-01` tag and manifest.
 - Adapt CSRF tests to Livewire 4's generated endpoint URLs. Adapt foreign-record
   assertions to Livewire 4's HTTP 404 responses and the verification subject
   assertion to Laravel 13's new wording. No access rule is relaxed.
+- Accept `@` in private manifest paths for Carbon locale files while still rejecting
+  absolute paths and traversal. Final archive inspection checks every filename
+  against the deployment helper's accepted path format.
 
 Free access, email verification, administrator approval, roles, ownership,
 subscription history, booking state/conflict checks and the Android API contract

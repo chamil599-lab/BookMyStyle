@@ -85,7 +85,7 @@ try {
             throw new RuntimeException('Empty update manifest.');
         }
         foreach ($files as $relative => $hash) {
-            if (! preg_match('~^[a-zA-Z0-9_./-]+$~', $relative) || str_contains($relative, '..')
+            if (! preg_match('~^[a-zA-Z0-9_./@-]+$~', $relative) || str_contains($relative, '..')
                 || str_starts_with($relative, '/') || ! is_file($base.'/'.$relative)
                 || ! hash_equals($hash, hash_file('sha256', $base.'/'.$relative))) {
                 throw new RuntimeException('Update file verification failed.');
