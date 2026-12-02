@@ -13,6 +13,69 @@ $stage = '/home/limachlk/bookmystyle-release-03ce2a6';
 $live = '/home/limachlk/bookmystyle';
 $public = '/home/limachlk/public_html/bookmystyle.limach.lk';
 $maintenance = false;
+// Native file synchronization works on jailed hosts without rsync.
+// Deletion is restricted to explicitly selected code trees; links are never followed.
+$remove = static function (string $path) use (&$remove): void {
+    if (is_link($path) || is_file($path)) {
+        if (! unlink($path)) {
+            throw new RuntimeException('Cannot remove an obsolete code entry.');
+        }
+    } elseif (is_dir($path)) {
+        foreach (new FilesystemIterator($path, FilesystemIterator::SKIP_DOTS) as $entry) {
+            $remove($entry->getPathname());
+        }
+        if (! rmdir($path)) {
+            throw new RuntimeException('Cannot remove an obsolete code directory.');
+        }
+    } else {
+        throw new RuntimeException('Unexpected code entry type.');
+    }
+};
+$sync = static function (string $source, string $destination, bool $delete) use (&$sync, $remove): void {
+    if (is_link($destination) || (file_exists($destination) && ! is_dir($destination))) {
+        $remove($destination);
+    }
+    if (! is_dir($destination) && ! mkdir($destination, 0755, true)) {
+        throw new RuntimeException('Cannot create a deployment directory.');
+    }
+    foreach (new FilesystemIterator($source, FilesystemIterator::SKIP_DOTS) as $entry) {
+        $target = $destination.'/'.$entry->getFilename();
+        if ($entry->isLink()) {
+            $link = readlink($entry->getPathname());
+            if (is_link($target) && readlink($target) === $link) {
+                continue;
+            }
+            if (file_exists($target) || is_link($target)) {
+                $remove($target);
+            }
+            if ($link === false || ! symlink($link, $target)) {
+                throw new RuntimeException('Cannot copy a code symlink.');
+            }
+        } elseif ($entry->isDir()) {
+            $sync($entry->getPathname(), $target, $delete);
+        } elseif ($entry->isFile()) {
+            if (is_link($target) || is_dir($target)) {
+                $remove($target);
+            }
+            if (! copy($entry->getPathname(), $target)) {
+                throw new RuntimeException('Cannot copy a deployment file.');
+            }
+            if (! chmod($target, ($entry->getPerms() & 0111) !== 0 ? 0755 : 0644)) {
+                throw new RuntimeException('Cannot set deployment file permissions.');
+            }
+        } else {
+            throw new RuntimeException('Unexpected release file type.');
+        }
+    }
+    if ($delete) {
+        foreach (new FilesystemIterator($destination, FilesystemIterator::SKIP_DOTS) as $entry) {
+            $original = $source.'/'.$entry->getFilename();
+            if (! file_exists($original) && ! is_link($original)) {
+                $remove($entry->getPathname());
+            }
+        }
+    }
+};
 $run = static function (array $command, string $cwd) use (&$maintenance): void {
     $process = proc_open($command, [0 => ['file', '/dev/null', 'r'], 1 => STDOUT, 2 => STDERR], $pipes, $cwd);
     if (! is_resource($process) || proc_close($process) !== 0) {
@@ -46,7 +109,6 @@ try {
     if (! $lock || ! flock($lock, LOCK_EX | LOCK_NB)) {
         throw new RuntimeException('Another deployment is running.');
     }
-    $run(['rsync', '--version'], $stage);
     $run(['git', 'diff', '--exit-code', 'HEAD', '--', 'app', 'config', 'resources', 'routes', 'database', 'composer.json', 'composer.lock', 'artisan', 'scripts/cpanel/deploy-github-release.php'], $stage);
     $run([PHP_BINARY, '/home/limachlk/bin/composer', 'check-platform-reqs', '--no-dev'], $stage);
     $installed = json_decode((string) file_get_contents($stage.'/vendor/composer/installed.json'), true, 512, JSON_THROW_ON_ERROR);
@@ -112,7 +174,8 @@ try {
     }
     unset($environment);
     foreach (['app', 'config', 'resources', 'routes', 'vendor', 'database/migrations', 'database/seeders'] as $directory) {
-        $run(['rsync', '-rlt', '--delete', '--', $stage.'/'.$directory.'/', $live.'/'.$directory.'/'], $stage);
+        echo 'Installing '.$directory."...\n";
+        $sync($stage.'/'.$directory, $live.'/'.$directory, true);
     }
     foreach (['artisan', 'composer.json', 'composer.lock'] as $file) {
         if (! copy($stage.'/'.$file, $live.'/'.$file)) {
@@ -124,7 +187,7 @@ try {
         if (! is_dir($public.'/'.$directory) && ! mkdir($public.'/'.$directory, 0755, true)) {
             throw new RuntimeException('Cannot create asset directory.');
         }
-        $run(['rsync', '-rlt', '--', $stage.'/public/'.$directory.'/', $public.'/'.$directory.'/'], $stage);
+        $sync($stage.'/public/'.$directory, $public.'/'.$directory, false);
     }
     foreach (['config.php', 'packages.php', 'services.php', 'routes-v7.php'] as $file) {
         $path = $live.'/bootstrap/cache/'.$file;
