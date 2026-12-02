@@ -18,6 +18,8 @@
         </include>
     </source>
     <php>
+        <!-- Full-suite validation needs more memory than a single CLI request. -->
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
         <!-- Existing subscription regression tests exercise paid mode; free-mode tests override this. -->
         <env name="SUBSCRIPTIONS_ENABLED" value="true" force="true"/>
